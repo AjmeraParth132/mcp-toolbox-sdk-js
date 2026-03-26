@@ -48,6 +48,7 @@ involving Large Language Models (LLMs).
         - [Option B: Binding Parameters While Loading Tools](#option-b-binding-parameters-while-loading-tools)
         - [Binding Dynamic Values](#binding-dynamic-values)
 - [Using with ADK](#using-with-adk)
+- [OpenTelemetry](#opentelemetry)
 - [Contributing](#contributing)
 - [License](#license)
 - [Support](#support)
@@ -532,6 +533,32 @@ async function main() {
 main().catch(console.error);
 ```
 
+
+# OpenTelemetry
+
+The SDK supports OpenTelemetry tracing and metrics via the `@toolbox-sdk/core` layer, following the [MCP Semantic Conventions](https://opentelemetry.io/docs/specs/semconv/gen-ai/mcp).
+
+First install the optional peer dependency:
+
+```bash
+npm install @opentelemetry/api
+```
+
+Then pass `telemetryEnabled: true` when creating your `ToolboxClient`:
+
+```ts
+import {ToolboxClient} from '@toolbox-sdk/adk';
+
+const client = new ToolboxClient(
+  'http://127.0.0.1:5000',
+  undefined, // session
+  undefined, // clientHeaders
+  undefined, // protocol
+  true,      // telemetryEnabled
+);
+```
+
+Configure your OpenTelemetry `TracerProvider` and `MeterProvider` before creating the client. See the [toolbox-core OpenTelemetry documentation](../toolbox-core/README.md#opentelemetry) for a full setup example.
 
 # Contributing
 
