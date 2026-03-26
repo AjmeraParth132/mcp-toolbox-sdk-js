@@ -575,6 +575,73 @@ await ai.generate({
 
 </details>
 
+## OpenTelemetry
+
+The SDK supports OpenTelemetry tracing and metrics following the [MCP Semantic Conventions](https://opentelemetry.io/docs/specs/semconv/gen-ai/mcp). When enabled, each `tools/list` and `tools/call` operation produces a client span and records an operation-duration histogram, and W3C `traceparent`/`tracestate` headers are propagated to the Toolbox server for distributed tracing.
+
+### Installation
+
+Install the optional peer dependency:
+
+```bash
+npm install @opentelemetry/api
+```
+
+### Usage
+
+Pass `telemetryEnabled: true` (the 7th constructor argument) when creating a `ToolboxClient`:
+
+```ts
+import {ToolboxClient} from '@toolbox-sdk/core';
+
+const toolbox = new ToolboxClient(
+  'http://127.0.0.1:5000',
+  undefined, // session
+  undefined, // clientHeaders
+  undefined, // protocol (defaults to MCP_LATEST)
+  undefined, // clientName
+  undefined, // clientVersion
+  true,      // telemetryEnabled
+);
+
+const tool = await toolbox.loadTool('my-tool');
+const result = await tool({param: 'value'});
+```
+
+### Configuring an OpenTelemetry Provider
+
+The SDK reads the globally configured `TracerProvider` and `MeterProvider`. Configure them in your application before creating the client:
+
+```ts
+import {trace, metrics} from '@opentelemetry/api';
+import {NodeTracerProvider} from '@opentelemetry/sdk-trace-node';
+import {BatchSpanProcessor} from '@opentelemetry/sdk-trace-base';
+import {OTLPTraceExporter} from '@opentelemetry/exporter-trace-otlp-grpc';
+import {MeterProvider, PeriodicExportingMetricReader} from '@opentelemetry/sdk-metrics';
+import {OTLPMetricExporter} from '@opentelemetry/exporter-metrics-otlp-grpc';
+
+// Configure tracing
+const tracerProvider = new NodeTracerProvider();
+tracerProvider.addSpanProcessor(new BatchSpanProcessor(new OTLPTraceExporter()));
+tracerProvider.register(); // sets the global TracerProvider
+
+// Configure metrics
+const meterProvider = new MeterProvider({
+  readers: [new PeriodicExportingMetricReader({exporter: new OTLPMetricExporter()})],
+});
+metrics.setGlobalMeterProvider(meterProvider);
+
+// Now create the client with telemetry enabled
+const toolbox = new ToolboxClient('http://127.0.0.1:5000', undefined, undefined, undefined, undefined, undefined, true);
+```
+
+> [!NOTE]
+> If `telemetryEnabled` is `true` but no provider is configured, OpenTelemetry's
+> no-op implementation is used — no data is exported and there is zero overhead.
+> The optional `@opentelemetry/api` peer dependency must be installed for
+> `telemetryEnabled: true` to have any effect; if it is not installed the flag
+> is silently ignored.
+
 # Contributing
 
 Contributions are welcome! Please refer to the [DEVELOPER.md](./DEVELOPER.md)
